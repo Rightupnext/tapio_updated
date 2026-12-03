@@ -243,7 +243,7 @@ export default function NFCCardFormEditor() {
         },
         ytVideos:    apiData.media?.youtubeVideoIds || [],
         maps:        apiData.media?.mapEmbeds       || [],
-        accentColor: apiData.theme?.accentColor || COLORS.primary,
+        accent:      apiData.theme?.accentColor || COLORS.primary,
         cardStyle:   apiData.theme?.cardStyle   || "white",
         fontStyle:   apiData.theme?.fontStyle   || "modern",
         ctas:        apiData.ctas || prev.ctas,
@@ -293,7 +293,15 @@ export default function NFCCardFormEditor() {
       const payload   = formatCardData(data);
       payload.route   = route.route;
       const formData  = buildFormData(payload, data, route.route);
-      await dispatch(createNFCCard({ data: formData }));
+      const res = await dispatch(createNFCCard({ data: formData }));
+      if (createNFCCard.rejected.match(res)) {
+        const msg =
+          typeof res.payload === "string"
+            ? res.payload
+            : res.payload?.message || res.error?.message || "Failed to save NFC card";
+        setErrors([msg]);
+        return;
+      }
       setSubmitted(true);
       navigate("/published/" + payload.route);
     } catch (err) {

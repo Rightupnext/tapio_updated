@@ -19,18 +19,30 @@ function CustomeCardCategory() {
     (p) => p.category?.slug?.toLowerCase() === "custom"
   );
 
-  if (loading) return <p>Loading...</p>;
+  if (loading) {
+    return (
+      <section className="bg-[#0a0014] py-16 flex items-center justify-center text-white/70 text-sm">
+        Loading custom cards...
+      </section>
+    );
+  }
 
   if (!filteredProducts.length) {
-    return <p>No products found</p>;
+    return (
+      <section className="bg-[#0a0014] py-16 flex items-center justify-center text-white/70 text-sm px-4 text-center">
+        No custom card products found.
+      </section>
+    );
   }
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-[#0a0014] h-min-screen p-4 h-full">
-      {filteredProducts.map((product) => (
-        <ProductCard key={product._id} product={product} />
-      ))}
-    </div>
+    <section className="bg-[#0a0014] px-4 sm:px-6 lg:px-10 py-10">
+      <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+        {filteredProducts.map((product) => (
+          <ProductCard key={product._id} product={product} />
+        ))}
+      </div>
+    </section>
   );
 }
 

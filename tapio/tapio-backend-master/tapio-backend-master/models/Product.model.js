@@ -37,7 +37,7 @@ const ProductSchema = new mongoose.Schema(
 
     unit: {
       type: String,
-      enum: ["pcs", "g", "kg", "box"],
+      enum: ["pcs", "g", "kg", "box", "pack"],
       required: true,
       default: "pcs",
     },

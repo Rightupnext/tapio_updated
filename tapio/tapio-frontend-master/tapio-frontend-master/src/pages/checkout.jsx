@@ -65,8 +65,8 @@ const INITIAL_FORM = {
   fullName: "",
   phone: "",
   email: "",
-  address1: "",
-  address2: "",
+  addressLine1: "",
+  addressLine2: "",
   city: "",
   state: "",
   pincode: "",
@@ -90,6 +90,10 @@ export default function CheckoutPage() {
 
   const loadRazorpay = () =>
     new Promise((resolve) => {
+      if (window.Razorpay) {
+        resolve(true);
+        return;
+      }
       const script = document.createElement("script");
       script.src = "https://checkout.razorpay.com/v1/checkout.js";
       script.onload = () => resolve(true);
@@ -138,10 +142,13 @@ export default function CheckoutPage() {
       });
 
       const data = razorpayRes.data;
+      if (!data.key) {
+        throw new Error("Razorpay key is not configured on the server");
+      }
 
       // 3️⃣ Open Razorpay
       const options = {
-        key: "rzp_test_RywF8wH8Jefz9C",
+        key: data.key,
         amount: data.amount,
         currency: data.currency,
         name: "Tapio NFC Cards",
@@ -150,15 +157,22 @@ export default function CheckoutPage() {
         order_id: data.razorpayOrderId,
 
         handler: async function (response) {
-          await api.post("/razorpay/verify", {
-            orderId,
-            razorpay_order_id: response.razorpay_order_id,
-            razorpay_payment_id: response.razorpay_payment_id,
-            razorpay_signature: response.razorpay_signature,
-          });
+          try {
+            await api.post("/razorpay/verify", {
+              orderId,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            });
 
-          // ✅ Show success modal instead of alert
-          setSuccessType("payment");
+            // ✅ Show success modal instead of alert
+            setSuccessType("payment");
+          } catch (verifyErr) {
+            console.error(verifyErr);
+            alert(
+              verifyErr.response?.data?.message || "Payment verification failed",
+            );
+          }
         },
 
         prefill: {
@@ -176,7 +190,7 @@ export default function CheckoutPage() {
       paymentObject.open();
     } catch (err) {
       console.error(err);
-      alert("Payment failed");
+      alert(err.response?.data?.message || "Payment failed");
     }
   };
 

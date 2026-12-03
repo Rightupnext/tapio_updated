@@ -7,8 +7,6 @@ import { useDispatch, useSelector } from "react-redux";
 import { loginUser, registerUser } from "../store/slices/userSlice";
 import { useNavigate } from "react-router-dom";
 
-const { TabPane } = Tabs;
-
 export default function Auth() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -16,7 +14,12 @@ export default function Auth() {
   const [activeTab, setActiveTab] = useState("1"); // 👈 controlled tab
 
   const handleLogin = async (values) => {
-    const res = await dispatch(loginUser(values));
+    const res = await dispatch(
+      loginUser({
+        ...values,
+        email: values.email?.trim(),
+      }),
+    );
 
     if (loginUser.fulfilled.match(res)) {
       const { user } = res.payload;
@@ -33,16 +36,152 @@ export default function Auth() {
           description: "Your account is logged out or role not allowed",
         });
       }
+    } else if (loginUser.rejected.match(res)) {
+      const msg =
+        res.payload?.message || res.error?.message || "Invalid email or password";
+      notification.error({
+        title: "Login failed",
+        description: msg,
+      });
     }
   };
 
   const handleRegister = async (values) => {
-    const res = await dispatch(registerUser(values));
+    const res = await dispatch(
+      registerUser({
+        ...values,
+        email: values.email?.trim(),
+      }),
+    );
 
     if (registerUser.fulfilled.match(res)) {
       setActiveTab("1"); // 👈 switch to Login tab
     }
   };
+
+  const tabItems = [
+    {
+      key: "1",
+      label: "Login",
+      children: (
+        <Form layout="vertical" onFinish={handleLogin}>
+          <Form.Item
+            name="email"
+            label="Email"
+            rules={[
+              { required: true, message: "Please enter your email" },
+              { type: "email", message: "Enter a valid email" },
+            ]}
+          >
+            <Input prefix={<MailOutlined />} autoComplete="email" />
+          </Form.Item>
+
+          <Form.Item
+            name="password"
+            label="Password"
+            rules={[{ required: true }]}
+          >
+            <Input.Password
+              prefix={<LockOutlined />}
+              autoComplete="current-password"
+            />
+          </Form.Item>
+
+          <div className="text-right text-sm mb-4 text-[#7424e1] cursor-pointer">
+            Forgot password?
+          </div>
+
+          <Button
+            htmlType="submit"
+            block
+            size="large"
+            loading={loading.loginUser}
+            style={{
+              backgroundColor: "#7424e1",
+              borderColor: "#7424e1",
+              color: "white",
+            }}
+          >
+            Sign In
+          </Button>
+        </Form>
+      ),
+    },
+    {
+      key: "2",
+      label: "Register",
+      children: (
+        <Form layout="vertical" onFinish={handleRegister}>
+          <Form.Item
+            name="name"
+            label="Full Name"
+            rules={[{ required: true }]}
+          >
+            <Input prefix={<UserOutlined />} autoComplete="name" />
+          </Form.Item>
+
+          <Form.Item
+            name="email"
+            label="Email"
+            rules={[
+              { required: true },
+              { type: "email", message: "Enter valid email" },
+            ]}
+          >
+            <Input prefix={<MailOutlined />} autoComplete="email" />
+          </Form.Item>
+
+          <Form.Item
+            name="password"
+            label="Password"
+            rules={[{ required: true, min: 6 }]}
+          >
+            <Input.Password
+              prefix={<LockOutlined />}
+              autoComplete="new-password"
+            />
+          </Form.Item>
+
+          <Form.Item
+            name="confirm"
+            label="Confirm Password"
+            dependencies={["password"]}
+            rules={[
+              { required: true },
+              ({ getFieldValue }) => ({
+                validator(_, value) {
+                  return !value || getFieldValue("password") === value
+                    ? Promise.resolve()
+                    : Promise.reject(new Error("Passwords do not match"));
+                },
+              }),
+            ]}
+          >
+            <Input.Password
+              prefix={<LockOutlined />}
+              autoComplete="new-password"
+            />
+          </Form.Item>
+
+          <Button
+            htmlType="submit"
+            block
+            size="large"
+            loading={loading.registerUser}
+            style={{
+              backgroundColor: "#7424e1",
+              borderColor: "#7424e1",
+              color: "white",
+            }}
+          >
+            Create Account
+          </Button>
+
+          <Divider />
+        </Form>
+      ),
+    },
+  ];
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#7424e1] via-green-100 to-[#7424e1] flex items-center justify-center px-4">
@@ -66,115 +205,7 @@ export default function Auth() {
             Login or create a new account
           </p>
 
-          <Tabs activeKey={activeTab} onChange={setActiveTab}>
-            {/* LOGIN */}
-            <TabPane tab="Login" key="1">
-              <Form layout="vertical" onFinish={handleLogin}>
-                <Form.Item
-                  name="email"
-                  label="Email"
-                  rules={[
-                    { required: true, message: "Please enter your email" },
-                    { type: "email", message: "Enter a valid email" },
-                  ]}
-                >
-                  <Input prefix={<MailOutlined />} />
-                </Form.Item>
-
-                <Form.Item
-                  name="password"
-                  label="Password"
-                  rules={[{ required: true }]}
-                >
-                  <Input.Password prefix={<LockOutlined />} />
-                </Form.Item>
-
-                <div className="text-right text-sm mb-4 text-[#7424e1] cursor-pointer">
-                  Forgot password?
-                </div>
-
-                <Button
-                  htmlType="submit"
-                  block
-                  size="large"
-                  loading={loading.loginUser}
-                  style={{
-                    backgroundColor: "#7424e1",
-                    borderColor: "#7424e1",
-                    color: "white",
-                  }}
-                >
-                  Sign In
-                </Button>
-              </Form>
-            </TabPane>
-
-            {/* REGISTER */}
-            <TabPane tab="Register" key="2">
-              <Form layout="vertical" onFinish={handleRegister}>
-                <Form.Item
-                  name="name"
-                  label="Full Name"
-                  rules={[{ required: true }]}
-                >
-                  <Input prefix={<UserOutlined />} />
-                </Form.Item>
-
-                <Form.Item
-                  name="email"
-                  label="Email"
-                  rules={[
-                    { required: true },
-                    { type: "email", message: "Enter valid email" },
-                  ]}
-                >
-                  <Input prefix={<MailOutlined />} />
-                </Form.Item>
-
-                <Form.Item
-                  name="password"
-                  label="Password"
-                  rules={[{ required: true, min: 6 }]}
-                >
-                  <Input.Password prefix={<LockOutlined />} />
-                </Form.Item>
-
-                <Form.Item
-                  name="confirm"
-                  label="Confirm Password"
-                  dependencies={["password"]}
-                  rules={[
-                    { required: true },
-                    ({ getFieldValue }) => ({
-                      validator(_, value) {
-                        return !value || getFieldValue("password") === value
-                          ? Promise.resolve()
-                          : Promise.reject(new Error("Passwords do not match"));
-                      },
-                    }),
-                  ]}
-                >
-                  <Input.Password prefix={<LockOutlined />} />
-                </Form.Item>
-
-                <Button
-                  htmlType="submit"
-                  block
-                  size="large"
-                  loading={loading.registerUser}
-                  style={{
-                    backgroundColor: "#7424e1",
-                    borderColor: "#7424e1",
-                    color: "white",
-                  }}
-                >
-                  Create Account
-                </Button>
-
-                <Divider/>
-              </Form>
-            </TabPane>
-          </Tabs>
+          <Tabs activeKey={activeTab} onChange={setActiveTab} items={tabItems} />
         </div>
       </div>
     </div>

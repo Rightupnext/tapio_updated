@@ -90,7 +90,8 @@ export function PreviewCard({ data }) {
   if (!data) return null;
 
   const {
-    accentColor: accent = COLORS.primary,
+    accent: dataAccent,
+    accentColor,
     cardStyle = "white",
     fontStyle = "modern",
     firstName = "", lastName = "",
@@ -99,6 +100,8 @@ export function PreviewCard({ data }) {
     social = {}, products = [], ytVideos = [], maps = [],
     ctas = {}, coverImg, profileImg,
   } = data;
+
+  const accent = dataAccent || accentColor || COLORS.primary;
 
   return <CardBody {...{
     accent, cardStyle, fontStyle,

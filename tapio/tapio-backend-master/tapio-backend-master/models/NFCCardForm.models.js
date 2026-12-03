@@ -91,12 +91,12 @@ const ThemeSchema = new Schema({
   accentColor: { type: String, default: "#000000" },
   cardStyle: {
     type: String,
-    enum: ["white", "dark", "glass"],
+    enum: ["white", "gradient", "solid", "dark", "glass"],
     default: "white",
   },
   fontStyle: {
     type: String,
-    enum: ["modern", "classic", "minimal"],
+    enum: ["modern", "serif", "mono", "classic", "minimal"],
     default: "modern",
   },
 });

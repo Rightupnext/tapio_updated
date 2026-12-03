@@ -4,6 +4,25 @@ const Order = require("../models/Order.model");
 const Cart = require("../models/Cart.model");
 const Product = require("../models/Product.model");
 const Inventory = require("../models/Inventory.model");
+
+const sendControllerError = (res, context, err, fallback) => {
+  console.error(`${context}:`, err);
+  const razorpayDesc = err?.error?.description;
+  const isAccessDenied =
+    err?.statusCode === 400 &&
+    typeof razorpayDesc === "string" &&
+    razorpayDesc.toLowerCase().includes("access denied");
+  const status =
+    err?.statusCode === 401 || isAccessDenied ? 502 : err?.statusCode || 500;
+  const message =
+    err?.statusCode === 401
+      ? "Razorpay authentication failed. Check RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in backend .env."
+      : isAccessDenied
+        ? "Razorpay rejected order creation (Access Denied). Check that your Razorpay key is activated or use valid Razorpay test keys in development."
+        : razorpayDesc || err?.message || fallback;
+  res.status(status).json({ message });
+};
+
 /**
  * 🔹 Reduce Inventory (SAFE)
  */
@@ -58,6 +77,11 @@ exports.createOrder = async (req, res) => {
 
     const items = cart.items.map((item) => {
       const product = item.product;
+      if (!product) {
+        const err = new Error("One or more products in your cart no longer exist");
+        err.statusCode = 404;
+        throw err;
+      }
 
       const basePrice =
         role === "wholesale"
@@ -137,7 +161,7 @@ exports.createOrder = async (req, res) => {
       paymentMethod,
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendControllerError(res, "Create order error", err, "Failed to create order");
   }
 };
 
@@ -155,8 +179,15 @@ exports.createRazorpayOrder = async (req, res) => {
     if (order.payment.status === "paid")
       return res.status(400).json({ message: "Order already paid" });
 
+    const amountInPaise = Math.round((order.pricing?.grandTotal || 0) * 100);
+    if (!amountInPaise || amountInPaise < 100) {
+      return res
+        .status(400)
+        .json({ message: "Order amount must be at least ₹1 for Razorpay" });
+    }
+
     const razorpayOrder = await razorpay.orders.create({
-      amount: Math.round(order.pricing.grandTotal * 100), // paise
+      amount: amountInPaise, // paise
       currency: "INR",
       receipt: order.orderNumber,
       notes: {
@@ -175,7 +206,12 @@ exports.createRazorpayOrder = async (req, res) => {
       key: process.env.RAZORPAY_KEY_ID,
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendControllerError(
+      res,
+      "Razorpay order creation error",
+      err,
+      "Failed to create Razorpay order",
+    );
   }
 };
 
@@ -221,7 +257,7 @@ exports.verifyRazorpayPayment = async (req, res) => {
       order,
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendControllerError(res, "Razorpay verify error", err, "Payment verification failed");
   }
 };
 

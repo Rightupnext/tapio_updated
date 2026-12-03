@@ -21,7 +21,7 @@ export default function ShippingAddressForm({ form, setForm }) {
           <label className={labelClass}>Full Name</label>
           <input
             name="fullName"
-            value={form.fullName}
+            value={form.fullName ?? ""}
             onChange={handleChange}
             placeholder="John Doe"
             className={inputClass}
@@ -34,7 +34,7 @@ export default function ShippingAddressForm({ form, setForm }) {
             <label className={labelClass}>Phone Number</label>
             <input
               name="phone"
-              value={form.phone}
+              value={form.phone ?? ""}
               onChange={handleChange}
               placeholder="+91 98765 43210"
               className={inputClass}
@@ -44,7 +44,7 @@ export default function ShippingAddressForm({ form, setForm }) {
             <label className={labelClass}>Email (Optional)</label>
             <input
               name="email"
-              value={form.email}
+              value={form.email ?? ""}
               onChange={handleChange}
               placeholder="john@example.com"
               className={inputClass}
@@ -57,7 +57,7 @@ export default function ShippingAddressForm({ form, setForm }) {
           <label className={labelClass}>Address Line 1</label>
           <input
             name="addressLine1"
-            value={form.addressLine1}
+            value={form.addressLine1 ?? ""}
             onChange={handleChange}
             placeholder="House No, Street, Landmark"
             className={inputClass}
@@ -69,7 +69,7 @@ export default function ShippingAddressForm({ form, setForm }) {
           <label className={labelClass}>Address Line 2</label>
           <input
             name="addressLine2"
-            value={form.addressLine2}
+            value={form.addressLine2 ?? ""}
             onChange={handleChange}
             placeholder="Apartment, suite, unit (optional)"
             className={inputClass}
@@ -82,7 +82,7 @@ export default function ShippingAddressForm({ form, setForm }) {
             <label className={labelClass}>City</label>
             <input
               name="city"
-              value={form.city}
+              value={form.city ?? ""}
               onChange={handleChange}
               placeholder="Mumbai"
               className={inputClass}
@@ -92,7 +92,7 @@ export default function ShippingAddressForm({ form, setForm }) {
             <label className={labelClass}>State</label>
             <input
               name="state"
-              value={form.state}
+              value={form.state ?? ""}
               onChange={handleChange}
               placeholder="Maharashtra"
               className={inputClass}
@@ -106,7 +106,7 @@ export default function ShippingAddressForm({ form, setForm }) {
             <label className={labelClass}>Pincode</label>
             <input
               name="pincode"
-              value={form.pincode}
+              value={form.pincode ?? ""}
               onChange={handleChange}
               placeholder="400001"
               className={inputClass}
@@ -116,7 +116,7 @@ export default function ShippingAddressForm({ form, setForm }) {
             <label className={labelClass}>Country</label>
             <select
               name="country"
-              value={form.country}
+              value={form.country ?? "India"}
               onChange={handleChange}
               className={inputClass + " cursor-pointer"}
             >

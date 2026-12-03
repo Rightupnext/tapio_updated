@@ -69,12 +69,21 @@ exports.saveNFCCard = async (req, res) => {
     // 🛍️ Attach product images (✅ FIXED FIELD: img)
     if (cleanBody.products) {
       cleanBody.products = cleanBody.products.map((product, index) => {
+        const { existingImg, ...restProduct } = product;
         return {
-          ...product,
-          img: productImagesMap[index] || product.img || "",
+          ...restProduct,
+          img: productImagesMap[index] || existingImg || product.img || "",
         };
       });
     }
+
+    const {
+      removeProfileImg,
+      existingProfileImg,
+      removeCoverImg,
+      existingCoverImg,
+      ...cardPayload
+    } = cleanBody;
 
     // 🔥 IMAGE RESOLVER
     const resolveImage = ({
@@ -96,22 +105,24 @@ exports.saveNFCCard = async (req, res) => {
     // 🔄 UPDATE
     // =========================
     if (existing) {
+      const { _id, __v, createdAt, updatedAt, ...existingObj } =
+        existing.toObject();
       const updatedData = {
-        ...existing.toObject(),
-        ...cleanBody,
+        ...existingObj,
+        ...cardPayload,
 
         images: {
           profileImg: resolveImage({
             newPath: profileImgPath,
-            removeFlag: cleanBody?.removeProfileImg,
-            existingFromBody: cleanBody?.existingProfileImg,
+            removeFlag: removeProfileImg,
+            existingFromBody: existingProfileImg,
             existingFromDB: existing.images?.profileImg,
           }),
 
           coverImg: resolveImage({
             newPath: coverImgPath,
-            removeFlag: cleanBody?.removeCoverImg,
-            existingFromBody: cleanBody?.existingCoverImg,
+            removeFlag: removeCoverImg,
+            existingFromBody: existingCoverImg,
             existingFromDB: existing.images?.coverImg,
           }),
         },
@@ -121,6 +132,7 @@ exports.saveNFCCard = async (req, res) => {
 
       card = await NFCCardForm.findOneAndUpdate({ route }, updatedData, {
         new: true,
+        runValidators: true,
       });
 
       return res.status(200).json({
@@ -134,7 +146,7 @@ exports.saveNFCCard = async (req, res) => {
     // 🆕 CREATE
     // =========================
     const newData = {
-      ...cleanBody,
+      ...cardPayload,
 
       images: {
         profileImg: profileImgPath || "",

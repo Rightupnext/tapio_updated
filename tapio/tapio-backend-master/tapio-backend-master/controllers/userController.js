@@ -10,17 +10,31 @@ const mongoose = require("mongoose");
 exports.registerUser = async (req, res) => {
   try {
     const { name, phone, email, password, role, assignedTables } = req.body;
+    const normalizedEmail =
+      typeof email === "string" ? email.trim().toLowerCase() : "";
 
-    // Check existing user
-    const exists = await User.findOne({ email });
+    if (!normalizedEmail || !password) {
+      return res
+        .status(400)
+        .json({ error: "Email and password are required" });
+    }
+
+    // Check existing user (case-insensitive)
+    const escapedEmail = normalizedEmail.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&",
+    );
+    const exists = await User.findOne({
+      email: { $regex: `^${escapedEmail}$`, $options: "i" },
+    });
     if (exists) return res.status(400).json({ error: "Email already exists" });
 
     const hashed = await bcrypt.hash(password, 10);
 
     const user = await User.create({
-      name,
+      name: typeof name === "string" ? name.trim() : name,
       phone,
-      email,
+      email: normalizedEmail,
       role,
       assignedTables: assignedTables || [],
       passwordHash: hashed,
@@ -39,12 +53,33 @@ exports.registerUser = async (req, res) => {
 exports.loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
+    const normalizedEmail =
+      typeof email === "string" ? email.trim().toLowerCase() : "";
 
-    const user = await User.findOne({ email });
-    if (!user) return res.status(401).json({ error: "Invalid credentials" });
+    if (!normalizedEmail || !password) {
+      return res
+        .status(400)
+        .json({ error: "Email and password are required" });
+    }
+
+    let user = await User.findOne({ email: normalizedEmail });
+    if (!user) {
+      const escapedEmail = normalizedEmail.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        "\\$&",
+      );
+      user = await User.findOne({
+        email: { $regex: `^${escapedEmail}$`, $options: "i" },
+      });
+    }
+    if (!user || !user.passwordHash) {
+      return res.status(401).json({ error: "Invalid email or password" });
+    }
 
     const match = await bcrypt.compare(password, user.passwordHash);
-    if (!match) return res.status(401).json({ error: "Invalid credentials" });
+    if (!match) {
+      return res.status(401).json({ error: "Invalid email or password" });
+    }
 
     // 🔹 Always set logout = false on login
     user.logout = true;

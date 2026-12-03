@@ -1,10 +1,10 @@
 import { useState, useRef, useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { message } from "antd";
 
 import { addToCart }            from "../../store/slices/cart.slice";
-import { fetchProductById }     from "../../store/slices/product.slice";
+import { fetchProductById, fetchProducts } from "../../store/slices/product.slice";
 
 import RouteGeneratorModal      from "../NFCDesigner/RouteGeneratorModal";
 
@@ -23,12 +23,28 @@ export default function CardDesigner() {
   const navigate   = useNavigate();
   const dispatch   = useDispatch();
   const location   = useLocation();
+  const { slug: routeSlug } = useParams();
   const productId  = location.state?.productId;
 
-  const { selected: product } = useSelector((state) => state.products);
+  const { selected: selectedProduct, list: products } = useSelector(
+    (state) => state.products,
+  );
+  const user = useSelector((state) => state.users.auth.user);
+
   useEffect(() => {
-    if (productId) dispatch(fetchProductById({ id: productId }));
-  }, [productId, dispatch]);
+    if (productId) {
+      dispatch(fetchProductById({ id: productId }));
+    } else if (!products.length) {
+      dispatch(fetchProducts());
+    }
+  }, [productId, products.length, dispatch]);
+
+  const product =
+    (productId && selectedProduct?._id === productId
+      ? selectedProduct
+      : null) ||
+    products.find((p) => p.slug === routeSlug) ||
+    selectedProduct;
 
   /* ── UI state ── */
   const [side,      setSide]      = useState("front");
@@ -89,6 +105,12 @@ export default function CardDesigner() {
   /* ── Open modal ── */
   const handleOpenModal = () => {
     if (!title.trim()) { message.warning("Please enter at least a title."); return; }
+    if (!product?._id) { message.error("Product not found. Please select a card first."); return; }
+    if (!user) {
+      message.warning("Please login to add your custom card to the cart.");
+      navigate("/login");
+      return;
+    }
     setIsOpen(true);
   };
 
@@ -96,9 +118,14 @@ export default function CardDesigner() {
   const handleRouteConfirm = async (slug, fullUrl) => {
     try {
       if (!title.trim()) { message.warning("Please enter at least a title."); return; }
+      if (!product?._id) { message.error("Product not found. Please select a card first."); return; }
       setLoading(true);
 
       const { frontBlob, backBlob } = await captureCards(frontCardRef, backCardRef, side);
+
+      const trimmedDetails = details.trim();
+      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedDetails);
+      const isPhone = /^[+\d][\d\s()-]{6,}$/.test(trimmedDetails);
 
       const formData = new FormData();
       formData.append("productId", product._id);
@@ -107,8 +134,8 @@ export default function CardDesigner() {
       formData.append("userDetails[name]",        title);
       formData.append("userDetails[designation]", subtitle);
       formData.append("userDetails[company]",     details);
-      formData.append("userDetails[email]",       "");
-      formData.append("userDetails[phone]",       "");
+      formData.append("userDetails[email]",       isEmail ? trimmedDetails : user?.email || "");
+      formData.append("userDetails[phone]",       isPhone ? trimmedDetails : user?.phone || "");
 
       const designData = {
         cardColor, qrColor, txtColor, title, subtitle, details,
@@ -121,11 +148,15 @@ export default function CardDesigner() {
       if (frontLogoFile) formData.append("logo",         frontLogoFile);
       if (backLogoFile)  formData.append("backLogoFile", backLogoFile);
 
-      await dispatch(addToCart({ data: formData }));
+      const res = await dispatch(addToCart({ data: formData }));
 
-      message.success("Added to cart ✅");
-      resetForm();
-      setIsOpen(false);
+      if (addToCart.fulfilled.match(res)) {
+        message.success("Added to cart ✅");
+        resetForm();
+        setIsOpen(false);
+      } else if (addToCart.rejected.match(res)) {
+        message.error(res.payload?.message || "Failed to add to cart ❌");
+      }
     } catch (err) {
       console.error(err);
       message.error("Failed ❌");

@@ -1,4 +1,5 @@
 import { useState, memo, useCallback } from "react";
+import mockImg from "../assets/Mock.webp";
 
 const OWNER_WHATSAPP = import.meta.env.VITE_PHONE_NUMBER; // ← Change to your WhatsApp number
 
@@ -71,17 +72,6 @@ const WhatsAppIcon = memo(() => (
   </svg>
 ));
 
-const stats = [
-  { value: "500+", label: "Clients Connected" },
-  { value: "8yr", label: "Experience" },
-  { value: "98%", label: "Satisfaction" },
-];
-
-const socialLinks = [
-  { label: "LinkedIn", href: "#" },
-  { label: "Twitter", href: "#" },
-  { label: "GitHub", href: "#" },
-];
  const Field = memo(({ id, label, error, children }) => {
     return (
       <div className="flex flex-col gap-1">
@@ -196,119 +186,12 @@ export default function NFCContactPage() {
 
         <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-0 relative z-10">
           {/* ── LEFT PANEL ── */}
-          <div className="relative flex flex-col justify-between bg-gradient-to-br from-[#7325e0]/90 to-[#3d0fa8] rounded-3xl lg:rounded-r-none p-8 lg:p-12 overflow-hidden min-h-[500px]">
-            {/* Dot pattern overlay */}
-            <div className="card-pattern absolute inset-0 rounded-3xl lg:rounded-r-none" />
-
-            {/* Decorative circles */}
-            <div className="absolute bottom-[-60px] right-[-60px] w-56 h-56 rounded-full border border-white/10" />
-            <div className="absolute bottom-[-20px] right-[-20px] w-32 h-32 rounded-full border border-white/10" />
-            <div className="absolute top-1/2 left-[-40px] w-24 h-24 rounded-full border border-white/10" />
-
-            <div className="relative z-10 flex flex-col h-full gap-8">
-              {/* NFC Badge */}
-              <div className="animate-slide-up flex items-center gap-3">
-                <NfcIcon />
-                <div>
-                  <div className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/60">
-                    NFC Smart Card
-                  </div>
-                  <div className="text-xs text-white/80 font-medium">
-                    Tap · Connect · Collaborate
-                  </div>
-                </div>
-              </div>
-
-              {/* Profile */}
-              <div className="animate-slide-up delay-100 flex flex-col gap-5">
-                {/* Avatar */}
-                <div className="relative w-fit">
-                  <div className="pulse-ring relative w-20 h-20 rounded-full bg-black/30 border-2 border-white/20 flex items-center justify-center text-2xl font-bold text-white backdrop-blur">
-                    D
-                  </div>
-                  <div className="absolute bottom-0 right-0 w-5 h-5 bg-green-400 rounded-full border-2 border-[#7325e0]" />
-                </div>
-
-                <div>
-                  <h1 className="text-3xl lg:text-4xl font-extrabold text-white tracking-tight leading-none">
-                    Dheepan
-                  </h1>
-                  <p className="text-purple-200 text-sm mt-1 font-medium">
-                    Product Designer & Developer
-                  </p>
-                  <div className="inline-flex items-center gap-2 mt-2 bg-black/20 rounded-full px-3 py-1 border border-white/10">
-                    <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-                    <span className="text-xs text-white/70 mono">
-                      RightUpNext Innovations
-                    </span>
-                  </div>
-                </div>
-
-                <p className="text-white/60 text-sm leading-relaxed max-w-xs">
-                  Building digital products that connect people. Scan the NFC
-                  card or fill the form to start a conversation.
-                </p>
-              </div>
-
-              {/* Stats */}
-              <div className="animate-slide-up delay-200 grid grid-cols-3 gap-3">
-                {stats.map((s) => (
-                  <div
-                    key={s.label}
-                    className="bg-black/20 backdrop-blur rounded-2xl p-3 border border-white/10 text-center"
-                  >
-                    <div className="text-xl font-extrabold text-white mono">
-                      {s.value}
-                    </div>
-                    <div className="text-[10px] text-white/50 font-medium mt-0.5">
-                      {s.label}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Contact chips */}
-              <div className="animate-slide-up delay-300 flex flex-col gap-2">
-                {[
-                  {
-                    icon: "📞",
-                    text: import.meta.env.VITE_PHONE_NUMBER,
-                    href: `tel:${import.meta.env.VITE_PHONE_NUMBER}`,
-                  },
-                  {
-                    icon: "✉",
-                    text: import.meta.env.VITE_EMAIL_ADDRESS,
-                    href: `mailto:${import.meta.env.VITE_EMAIL_ADDRESS}`,
-                  },
-                  { icon: "🌐", text: "tapio.cards", href: "https://tapio.cards" },
-                ].map((c) => (
-                  <a
-                    key={c.text}
-                    href={c.href}
-                    className="flex items-center gap-3 bg-black/20 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white/70 hover:text-white hover:border-white/30 transition-all duration-200 group"
-                  >
-                    <span className="text-base">{c.icon}</span>
-                    <span className="font-medium">{c.text}</span>
-                    <span className="ml-auto text-white/30 group-hover:text-white/60 text-xs">
-                      →
-                    </span>
-                  </a>
-                ))}
-              </div>
-
-              {/* Social */}
-              <div className="flex items-center gap-3 mt-auto">
-                {socialLinks.map((s) => (
-                  <a
-                    key={s.label}
-                    href={s.href}
-                    className="mono text-[10px] font-bold text-white/40 hover:text-white tracking-widest uppercase transition-colors"
-                  >
-                    {s.label}
-                  </a>
-                ))}
-              </div>
-            </div>
+          <div className="relative rounded-3xl lg:rounded-r-none overflow-hidden min-h-[300px] lg:min-h-[500px] border border-zinc-800/60 lg:border-r-0">
+            <img
+              src={mockImg}
+              alt="Tapio NFC Card"
+              className="w-full h-full object-cover"
+            />
           </div>
 
           {/* ── RIGHT PANEL ── */}
@@ -333,7 +216,7 @@ export default function NFCContactPage() {
                   <input
                     id="fname"
                     type="text"
-                    placeholder="Ravi"
+                    placeholder=""
                     value={form.fname}
                     onChange={(e) => update("fname", e.target.value)}
                     className={inputCls("fname")}
@@ -343,7 +226,7 @@ export default function NFCContactPage() {
                   <input
                     id="lname"
                     type="text"
-                    placeholder="Kumar"
+                    placeholder=""
                     value={form.lname}
                     onChange={(e) => update("lname", e.target.value)}
                     className={inputCls("lname")}
@@ -359,7 +242,7 @@ export default function NFCContactPage() {
                 <input
                   id="phone"
                   type="tel"
-                  placeholder="+91 98765 43210"
+                  placeholder=""
                   value={form.phone}
                   onChange={(e) => update("phone", e.target.value)}
                   className={inputCls("phone")}
@@ -370,7 +253,7 @@ export default function NFCContactPage() {
                 <input
                   id="subject"
                   type="text"
-                  placeholder="Project inquiry, partnership…"
+                  placeholder=""
                   value={form.subject}
                   onChange={(e) => update("subject", e.target.value)}
                   className={inputCls("subject")}
@@ -381,7 +264,7 @@ export default function NFCContactPage() {
                 <textarea
                   id="message"
                   rows={4}
-                  placeholder="Hi John, I'd love to connect about…"
+                  placeholder=""
                   value={form.message}
                   onChange={(e) => update("message", e.target.value)}
                   className={`${inputCls("message")} resize-none leading-relaxed`}

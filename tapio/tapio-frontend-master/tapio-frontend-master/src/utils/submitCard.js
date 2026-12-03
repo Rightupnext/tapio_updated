@@ -82,7 +82,10 @@ coverImg:
         desc:  desc.trim(),
         price: price.trim(),
         url:   url.trim(),
-        img: img?.preview || img || null,   // replace with CDN URL after upload
+        img:
+          typeof img === "string"
+            ? img.replace(import.meta.env.VITE_API_BASE_URL, "")
+            : img?.preview?.replace(import.meta.env.VITE_API_BASE_URL, "") || null,   // replace with CDN URL after upload
       })),
 
     // ── Call-To-Action config ────────────────────────────────────────────────
@@ -227,14 +230,18 @@ if (rawData.coverImg?.file instanceof File) {
 
   // ── PRODUCTS (🔥 FINAL FIX) ───────────
   payload.products.forEach((p, i) => {
+    const rawProduct =
+      rawData.products?.find((item) => item.id === p.id) ||
+      rawData.products?.[i];
+
     formData.append(`products[${i}][title]`, p.title || "");
     formData.append(`products[${i}][desc]`, p.desc || "");
     formData.append(`products[${i}][price]`, p.price || "");
     formData.append(`products[${i}][url]`, p.url || "");
 
     // ✅ NEW FILE
-    if (rawData.products?.[i]?.img?.file instanceof File) {
-      formData.append(`productImg_${i}`, rawData.products[i].img.file);
+    if (rawProduct?.img?.file instanceof File) {
+      formData.append(`productImg_${i}`, rawProduct.img.file);
     }
 
     // ✅ EXISTING IMAGE

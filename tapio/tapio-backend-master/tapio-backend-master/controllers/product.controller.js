@@ -2,6 +2,13 @@
 const Product = require("../models/Product.model");
 const Inventory = require("../models/Inventory.model");
 const slugify = require("slugify");
+
+const getDuplicateProductMessage = (err) => {
+  if (err?.keyPattern?.slug || err?.keyValue?.slug) {
+    return "Product name already exists";
+  }
+  return "Product code already exists";
+};
 const formatProductByRole = (product, role) => {
   const obj = product.toObject();
 
@@ -159,7 +166,7 @@ exports.createProduct = async (req, res) => {
     if (err.code === 11000) {
       return res.status(409).json({
         success: false,
-        message: "Product code already exists",
+        message: getDuplicateProductMessage(err),
       });
     }
     res.status(500).json({ success: false, message: err.message });
@@ -323,7 +330,7 @@ exports.updateProduct = async (req, res) => {
     if (error.code === 11000) {
       return res.status(409).json({
         success: false,
-        message: "Product code already exists",
+        message: getDuplicateProductMessage(error),
       });
     }
     res.status(500).json({ success: false, message: error.message });

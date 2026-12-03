@@ -128,7 +128,9 @@ export default function ProductManagement() {
   // -------------------------------
   // SUBMIT
   // -------------------------------
-  const onFinish = (values) => {
+  const onFinish = async (values) => {
+    if (loading) return;
+
     const formData = new FormData();
 
     // normal fields
@@ -136,7 +138,7 @@ export default function ProductManagement() {
     formData.append("product_Code", values.product_Code?.toUpperCase());
     formData.append("category", values.category);
     formData.append("description", values.description || "");
-    formData.append("isActive", values.isActive);
+    formData.append("isActive", values.isActive ?? true);
     formData.append("unit", values.unit);
     formData.append("stock", values.quantity);
     formData.append("wholesale_price", values.wholesale_price);
@@ -167,13 +169,16 @@ export default function ProductManagement() {
       }
     });
 
-    if (editing) {
-      dispatch(updateProduct({ id: editing._id, data: formData }));
-    } else {
-      dispatch(createProduct({ data: formData }));
-    }
+    const res = editing
+      ? await dispatch(updateProduct({ id: editing._id, data: formData }))
+      : await dispatch(createProduct({ data: formData }));
 
-    setOpen(false);
+    if (
+      (editing && updateProduct.fulfilled.match(res)) ||
+      (!editing && createProduct.fulfilled.match(res))
+    ) {
+      setOpen(false);
+    }
   };
 
   // -------------------------------
@@ -303,6 +308,7 @@ export default function ProductManagement() {
         title={editing ? "Edit Product" : "Create Product"}
         onCancel={() => setOpen(false)}
         onOk={() => form.submit()}
+        confirmLoading={loading}
         width={800}
       >
         <Form
@@ -383,7 +389,7 @@ export default function ProductManagement() {
             />
           </Form.Item>
 
-          <Divider orientation="left">Variant Details</Divider>
+          <Divider titlePlacement="left">Variant Details</Divider>
 
           <Row gutter={16}>
             {/* UNIT */}
@@ -393,6 +399,7 @@ export default function ProductManagement() {
                   <Option value="pcs">pcs</Option>
                   <Option value="g">g</Option>
                   <Option value="kg">kg</Option>
+                  <Option value="box">box</Option>
                   <Option value="pack">pack</Option>
                 </Select>
               </Form.Item>
@@ -482,7 +489,7 @@ export default function ProductManagement() {
               </div>
             </Col>
           </Row>
-          <Divider orientation="left">Images</Divider>
+          <Divider titlePlacement="left">Images</Divider>
 
           {/* IMAGE UPLOAD */}
           <Form.Item label="Product Images (Max 3)">

@@ -1,5 +1,5 @@
 import React from "react";
-import Cards from "../assets/cards.png"
+import Cards from "../assets/cards-1mb.jpeg"
 const ImageDisplay = () => {
   return (
     <div className="w-full  bg-gray-100 flex items-center justify-center p-6">

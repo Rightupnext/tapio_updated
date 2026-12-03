@@ -90,10 +90,15 @@ exports.addToCart = async (req, res) => {
     const userId = req.user.id;
 
     const { productId, quantity, route } = req.body;
+    const qty = Math.max(1, Number(quantity) || 1);
 
     const userDetails = parseUserDetails(req.body);
 
-    const designData = req.body.data ? JSON.parse(req.body.data) : {};
+    const designData = req.body.data
+      ? typeof req.body.data === "string"
+        ? JSON.parse(req.body.data)
+        : req.body.data
+      : {};
 
     // ✅ FILES
     const logo = getFile(req, "logo");
@@ -128,7 +133,7 @@ exports.addToCart = async (req, res) => {
 
     const inventory = await Inventory.findOne({ product: productId });
 
-    if (!inventory || quantity > inventory.quantity) {
+    if (!inventory || qty > inventory.quantity) {
       return res.status(400).json({
         message: "Requested quantity exceeds stock",
       });
@@ -146,6 +151,8 @@ exports.addToCart = async (req, res) => {
       ? `${BASE_URL}${formattedRoute}`
       : BASE_URL;
 
+    let isUpdatedExisting = false;
+
     if (!cart) {
       cart = new Cart({
         user: userId,
@@ -155,19 +162,45 @@ exports.addToCart = async (req, res) => {
         items: [
           {
             product: productId,
-            quantity,
+            quantity: qty,
             design: finalDesign,
           },
         ],
       });
     } else {
       const exists = cart.items.find(
-        (i) => i.product.toString() === productId
+        (i) => i.product && i.product.toString() === productId
       );
 
       if (exists) {
-        return res.status(409).json({
-          message: "Product already in cart",
+        isUpdatedExisting = true;
+        const hasCustomPayload = Boolean(
+          req.body.data ||
+            logo ||
+            frontImage ||
+            backImage ||
+            frontLogo ||
+            backLogo ||
+            formattedRoute
+        );
+
+        if (hasCustomPayload) {
+          exists.quantity = qty;
+          exists.design = finalDesign;
+        } else {
+          const nextQty = (Number(exists.quantity) || 0) + qty;
+          if (nextQty > inventory.quantity) {
+            return res.status(400).json({
+              message: "Requested quantity exceeds stock",
+            });
+          }
+          exists.quantity = nextQty;
+        }
+      } else {
+        cart.items.push({
+          product: productId,
+          quantity: qty,
+          design: finalDesign,
         });
       }
 
@@ -176,21 +209,17 @@ exports.addToCart = async (req, res) => {
         ...finalUserDetails,
       };
 
-      cart.qrUrl = finalQrUrl;
-      cart.route = formattedRoute;
-
-      cart.items.push({
-        product: productId,
-        quantity,
-        design: finalDesign,
-      });
+      if (formattedRoute) {
+        cart.qrUrl = finalQrUrl;
+        cart.route = formattedRoute;
+      }
     }
 
     await cart.save();
 
-    res.status(201).json({
+    res.status(isUpdatedExisting ? 200 : 201).json({
       success: true,
-      message: "Item added to cart",
+      message: isUpdatedExisting ? "Cart updated" : "Item added to cart",
       cart,
     });
   } catch (err) {

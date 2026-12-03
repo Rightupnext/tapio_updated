@@ -9,13 +9,13 @@ function TabBasicInfo({ data, set, bp }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <SectionHead title="Identity" />
       <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 12 }}>
-        <FInput label="First Name" required placeholder="Priya"  value={data.firstName} onChange={(v) => set("firstName", v)} />
-        <FInput label="Last Name"          placeholder="Sharma"  value={data.lastName}  onChange={(v) => set("lastName", v)} />
+        <FInput label="First Name" required placeholder=""  value={data.firstName} onChange={(v) => set("firstName", v)} />
+        <FInput label="Last Name"          placeholder=""  value={data.lastName}  onChange={(v) => set("lastName", v)} />
       </div>
-      <FInput label="Company / Brand"    placeholder="PixelForge Agency"       value={data.company}     onChange={(v) => set("company", v)} />
-      <FInput label="Designation / Role" placeholder="Brand Strategist"        value={data.designation} onChange={(v) => set("designation", v)} />
-      <FInput label="Tagline"            placeholder="Your memorable one-liner…" value={data.tagline}   onChange={(v) => set("tagline", v)} />
-      <FInput label="About / Bio" placeholder="Tell your story…" value={data.about} onChange={(v) => set("about", v)} textarea />
+      <FInput label="Company / Brand"    placeholder=""       value={data.company}     onChange={(v) => set("company", v)} />
+      <FInput label="Designation / Role" placeholder=""        value={data.designation} onChange={(v) => set("designation", v)} />
+      <FInput label="Tagline"            placeholder="" value={data.tagline}   onChange={(v) => set("tagline", v)} />
+      <FInput label="About / Bio" placeholder="" value={data.about} onChange={(v) => set("about", v)} textarea />
     </div>
   );
 }
@@ -24,14 +24,14 @@ function TabContact({ data, set }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <SectionHead title="Phone Numbers" />
-      <FInput label="Primary Phone"  required type="tel" placeholder="+91 98200 11223" value={data.phone}    onChange={(v) => set("phone", v)} />
-      <FInput label="Alternate Phone"         type="tel" placeholder="+91 98200 00000" value={data.altPhone} onChange={(v) => set("altPhone", v)} />
-      <FInput label="WhatsApp Number"         type="tel" placeholder="+91 98200 11223" value={data.whatsapp} onChange={(v) => set("whatsapp", v)} />
+      <FInput label="Primary Phone"  required type="tel" placeholder="" value={data.phone}    onChange={(v) => set("phone", v)} />
+      <FInput label="Alternate Phone"         type="tel" placeholder="" value={data.altPhone} onChange={(v) => set("altPhone", v)} />
+      <FInput label="WhatsApp Number"         type="tel" placeholder="" value={data.whatsapp} onChange={(v) => set("whatsapp", v)} />
       <SectionHead title="Digital" />
-      <FInput label="Email"   required type="email" placeholder="you@domain.com"       value={data.email}   onChange={(v) => set("email", v)} />
-      <FInput label="Website"          type="url"   placeholder="https://yoursite.com" value={data.website} onChange={(v) => set("website", v)} />
+      <FInput label="Email"   required type="email" placeholder=""       value={data.email}   onChange={(v) => set("email", v)} />
+      <FInput label="Website"          type="url"   placeholder="" value={data.website} onChange={(v) => set("website", v)} />
       <SectionHead title="Address" />
-      <FInput label="Full Address" placeholder="Street, City, State, PIN" value={data.address} onChange={(v) => set("address", v)} textarea />
+      <FInput label="Full Address" placeholder="" value={data.address} onChange={(v) => set("address", v)} textarea />
     </div>
   );
 }

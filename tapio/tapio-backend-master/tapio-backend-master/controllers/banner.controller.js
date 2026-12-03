@@ -20,11 +20,25 @@ const processImage = async (file) => {
   return "/" + filepath.replace(/\\/g, "/");
 };
 
+const getUploadedFilePath = (files, fieldname) => {
+  if (!files) return null;
+  const file = Array.isArray(files)
+    ? files.find((f) => f.fieldname === fieldname)
+    : files[fieldname]?.[0];
+  if (!file?.path) return null;
+  const normalized = file.path.replace(/\\/g, "/");
+  return normalized.startsWith("/") ? normalized : `/${normalized}`;
+};
+
 exports.createBanner = async (req, res) => {
   try {
     const { title, description, link, isActive } = req.body;
 
-    if (!req.files?.mobile || !req.files?.tablet || !req.files?.desktop) {
+    const mobileUrl = getUploadedFilePath(req.files, "mobile");
+    const tabletUrl = getUploadedFilePath(req.files, "tablet");
+    const desktopUrl = getUploadedFilePath(req.files, "desktop");
+
+    if (!mobileUrl || !tabletUrl || !desktopUrl) {
       return res
         .status(400)
         .json({ success: false, message: "All three images are required" });
@@ -37,15 +51,15 @@ exports.createBanner = async (req, res) => {
       isActive: isActive ?? true,
       images: {
         mobile: {
-          url: "/" + req.files.mobile[0].path.replace(/\\/g, "/"),
+          url: mobileUrl,
           alt: "Banner Mobile",
         },
         tablet: {
-          url: "/" + req.files.tablet[0].path.replace(/\\/g, "/"),
+          url: tabletUrl,
           alt: "Banner Tablet",
         },
         desktop: {
-          url: "/" + req.files.desktop[0].path.replace(/\\/g, "/"),
+          url: desktopUrl,
           alt: "Banner Desktop",
         },
       },
@@ -96,23 +110,26 @@ exports.updateBanner = async (req, res) => {
     banner.isActive = req.body.isActive ?? banner.isActive;
 
     // 🔥 ONLY replace image if NEW file uploaded
-    if (req.files?.mobile) {
+    const mobileUrl = getUploadedFilePath(req.files, "mobile");
+    if (mobileUrl) {
       banner.images.mobile = {
-        url: "/" + req.files.mobile[0].path.replace(/\\/g, "/"),
+        url: mobileUrl,
         alt: "Banner Mobile",
       };
     }
 
-    if (req.files?.tablet) {
+    const tabletUrl = getUploadedFilePath(req.files, "tablet");
+    if (tabletUrl) {
       banner.images.tablet = {
-        url: "/" + req.files.tablet[0].path.replace(/\\/g, "/"),
+        url: tabletUrl,
         alt: "Banner Tablet",
       };
     }
 
-    if (req.files?.desktop) {
+    const desktopUrl = getUploadedFilePath(req.files, "desktop");
+    if (desktopUrl) {
       banner.images.desktop = {
-        url: "/" + req.files.desktop[0].path.replace(/\\/g, "/"),
+        url: desktopUrl,
         alt: "Banner Desktop",
       };
     }
