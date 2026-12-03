@@ -5,11 +5,11 @@ import {
   UserOutlined,
   MenuOutlined,
   CloseOutlined,
-  DownOutlined,
-  SettingOutlined,
+  LoginOutlined,
+  LogoutOutlined,
 } from "@ant-design/icons";
 import { Dropdown, Space } from "antd";
-import { Link, Route, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
 import { useDispatch, useSelector } from "react-redux";
 import { logOutUser } from "../../store/slices/userSlice";
@@ -43,11 +43,9 @@ const SecondaryNavbar = () => {
     navigate("/login");
   };
   const handleMenuClick = ({ key }) => {
+    setUserMenuOpen(false);
     if (key === "2") {
       navigate("/orders");
-    }
-    if (key === "4") {
-      handleLogout();
     }
   };
 
@@ -65,12 +63,43 @@ const SecondaryNavbar = () => {
       label: "My Orders",
       extra: "⌘P",
     },
-    
+    {
+      type: "divider",
+    },
     {
       key: "4",
-      label: "Logout",
-      icon: <SettingOutlined />,
-      extra: "⌘S",
+      label: (
+        <div
+          className="flex items-center justify-between gap-2.5 whitespace-nowrap"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setUserMenuOpen(false);
+              navigate("/login");
+            }}
+            className="inline-flex items-center gap-1.5 text-gray-700 hover:text-[#7424e1] font-medium cursor-pointer bg-transparent border-0 p-0 transition-colors"
+          >
+            <LoginOutlined />
+            <span>Login</span>
+          </button>
+          <span className="text-gray-300 select-none">|</span>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setUserMenuOpen(false);
+              handleLogout();
+            }}
+            className="inline-flex items-center gap-1.5 text-gray-700 hover:text-red-600 font-medium cursor-pointer bg-transparent border-0 p-0 transition-colors"
+          >
+            <LogoutOutlined />
+            <span>Log out</span>
+          </button>
+        </div>
+      ),
     },
   ];
   return (
@@ -118,7 +147,11 @@ const SecondaryNavbar = () => {
               </span>
             )}
           </button>
-          <Dropdown menu={{ items, onClick: handleMenuClick }} >
+          <Dropdown
+            open={userMenuOpen}
+            onOpenChange={setUserMenuOpen}
+            menu={{ items, onClick: handleMenuClick }}
+          >
             <a onClick={(e) => e.preventDefault()} className="hidden md:block">
               <Space>
                 <UserOutlined className="text-lg cursor-pointer" />
