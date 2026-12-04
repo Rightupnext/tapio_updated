@@ -81,6 +81,12 @@ exports.loginUser = async (req, res) => {
       return res.status(401).json({ error: "Invalid email or password" });
     }
 
+    if (user.status === "Disabled") {
+      return res.status(403).json({
+        error: "Your account has been disabled. Please contact admin.",
+      });
+    }
+
     // 🔹 Always set logout = false on login
     user.logout = true;
     await user.save();
@@ -107,6 +113,7 @@ exports.loginUser = async (req, res) => {
         email: user.email,
         phone: user.phone,
         role: user.role,
+        status: user.status || "Active",
         logout: user.logout,
         meta: user.meta,
         walletBalance: user.walletBalance,
@@ -145,7 +152,9 @@ exports.logoutUser = async (req, res) => {
 // ----------------------------
 exports.getUsers = async (req, res) => {
   try {
-    const users = await User.find().sort({ createdAt: -1 });
+    const users = await User.find()
+      .select("-passwordHash")
+      .sort({ createdAt: -1 });
     res.json(users);
   } catch (err) {
     res.status(500).json({ error: "Server error" });
@@ -171,14 +180,36 @@ exports.getUserById = async (req, res) => {
 // ----------------------------
 exports.updateUser = async (req, res) => {
   try {
-    const { name, phone, role } = req.body;
-    console.log("name, phone, role", name, phone, role);
+    const { name, phone, role, status } = req.body;
+    const updateFields = {};
+    if (name !== undefined) updateFields.name = name;
+    if (phone !== undefined) updateFields.phone = phone;
+    if (role !== undefined) updateFields.role = role;
+    if (status !== undefined) {
+      if (status === "Disabled" && req.user?.id === req.params.userId) {
+        return res
+          .status(400)
+          .json({ error: "You cannot disable your own account" });
+      }
+      updateFields.status = status;
+      if (status === "Disabled") {
+        updateFields.logout = false;
+      }
+    }
+
+    if (Object.keys(updateFields).length === 0) {
+      return res.status(400).json({ error: "No valid update fields provided" });
+    }
 
     const updated = await User.findByIdAndUpdate(
       req.params.userId,
-      { name, phone, role },
-      { new: true },
-    );
+      { $set: updateFields },
+      { new: true, runValidators: true },
+    ).select("-passwordHash");
+
+    if (!updated) {
+      return res.status(404).json({ error: "User not found" });
+    }
 
     res.json({ message: "User updated", updated });
   } catch (err) {
@@ -216,6 +247,15 @@ exports.getMe = async (req, res) => {
 
     if (!user) return res.status(404).json({ error: "User not found" });
 
+    if (user.status === "Disabled") {
+      res.clearCookie("token", {
+        httpOnly: true,
+        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+        secure: process.env.NODE_ENV === "production",
+      });
+      return res.status(403).json({ error: "Account is disabled" });
+    }
+
     // 👇 Explicitly show logout in response
     return res.json({
       user: {
@@ -224,6 +264,7 @@ exports.getMe = async (req, res) => {
         email: user.email,
         phone: user.phone,
         role: user.role,
+        status: user.status || "Active",
         walletBalance: user.walletBalance,
         logout: user.logout, // 👈 Added clearly
         meta: user.meta,

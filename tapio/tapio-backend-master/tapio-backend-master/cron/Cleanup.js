@@ -4,6 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const mongoose = require("mongoose");
 const CompanyProfile = require("../models/CompanyProfile.model");
+const Banner = require("../models/Banner.model");
 const Category = require("../models/Category.model");
 const Product = require("../models/Product.model");
 const Order = require("../models/Order.model");
@@ -62,8 +63,19 @@ async function cleanUnusedFiles() {
         company.files.forEach((file) => file && usedFiles.add(file));
       }
       if (company.logoUrl) {
-        usedFiles.add(company.logoUrl.replace(/^\/uploads\//, ""));
+        usedFiles.add(
+          company.logoUrl.replace(/^\/?uploads[\\/]/, "").replace(/\\/g, "/"),
+        );
       }
+    });
+
+    // 🔹 Banner image files
+    const banners = await Banner.find({}, { images: 1 });
+    banners.forEach((banner) => {
+      ["mobile", "tablet", "desktop"].forEach((key) => {
+        const url = banner.images?.[key]?.url;
+        if (url) usedFiles.add(url.replace(/^\/uploads\//, ""));
+      });
     });
 
     // 🔹 Category image files

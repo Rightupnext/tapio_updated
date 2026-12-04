@@ -1,7 +1,9 @@
 const jwt = require("jsonwebtoken");
+const mongoose = require("mongoose");
+const User = require("../models/user");
 
 exports.auth = (required = true) => {
-  return (req, res, next) => {
+  return async (req, res, next) => {
     try {
       let token = null;
 
@@ -27,6 +29,28 @@ exports.auth = (required = true) => {
 
       // ✅ VERIFY TOKEN
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+      if (
+        mongoose.connection.readyState === 1 &&
+        mongoose.Types.ObjectId.isValid(decoded.id)
+      ) {
+        const dbUser = await User.findById(decoded.id)
+          .select("status role")
+          .lean();
+        if (dbUser?.status === "Disabled") {
+          res.clearCookie?.("token", {
+            httpOnly: true,
+            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+            secure: process.env.NODE_ENV === "production",
+          });
+          if (required) {
+            return res.status(403).json({ error: "Account is disabled" });
+          } else {
+            req.user = { role: "customer" };
+            return next();
+          }
+        }
+      }
 
       req.user = {
         id: decoded.id,
@@ -54,7 +78,7 @@ exports.allowRoles = (...roles) => {
     next();
   };
 };
-exports.optionalAuth = (req, res, next) => {
+exports.optionalAuth = async (req, res, next) => {
   try {
     let token = null;
 
@@ -73,6 +97,16 @@ exports.optionalAuth = (req, res, next) => {
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (
+      mongoose.connection.readyState === 1 &&
+      mongoose.Types.ObjectId.isValid(decoded.id)
+    ) {
+      const dbUser = await User.findById(decoded.id).select("status").lean();
+      if (dbUser?.status === "Disabled") {
+        req.user = null;
+        return next();
+      }
+    }
     req.user = { id: decoded.id, role: decoded.role };
     next();
   } catch (err) {

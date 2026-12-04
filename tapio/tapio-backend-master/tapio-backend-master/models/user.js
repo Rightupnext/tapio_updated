@@ -10,6 +10,11 @@ const UserSchema = new mongoose.Schema({
     enum: ["admin", "wholesale", "customer"],
     default: "customer",
   },
+  status: {
+    type: String,
+    enum: ["Active", "Disabled"],
+    default: "Active",
+  },
   logout: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now },
 });

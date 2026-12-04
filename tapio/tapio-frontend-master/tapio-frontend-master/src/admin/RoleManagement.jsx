@@ -17,7 +17,8 @@ const roleColor = {
 
 export default function RoleManagement() {
   const dispatch = useDispatch();
-  const { list: Users } = useSelector((state) => state.users);
+  const { list: Users, auth, loading } = useSelector((state) => state.users);
+  const currentUser = auth?.user;
   const [selectedUser, setSelectedUser] = useState(null);
   const [roleFilter, setRoleFilter] = useState("all");
   const [searchText, setSearchText] = useState("");
@@ -75,6 +76,45 @@ export default function RoleManagement() {
     }
   };
 
+  const handleToggleStatus = () => {
+    if (!selectedUser) return;
+    const currentStatus = selectedUser.status || "Active";
+    const isDisabled = currentStatus === "Disabled";
+    const nextStatus = isDisabled ? "Active" : "Disabled";
+
+    if (!isDisabled && selectedUser._id === currentUser?._id) {
+      message.warning("You cannot disable your own account");
+      return;
+    }
+
+    const runStatusUpdate = async () => {
+      try {
+        const res = await dispatch(
+          updateUser({ id: selectedUser._id, status: nextStatus }),
+        );
+        if (updateUser.fulfilled.match(res)) {
+          setSelectedUser(res.payload.updated);
+        }
+      } catch {
+        message.error("Failed to update user status");
+      }
+    };
+
+    Modal.confirm({
+      title: isDisabled ? "Enable user?" : "Disable user?",
+      content: isDisabled
+        ? `Allow ${selectedUser.name} to log in again?`
+        : `Disable ${selectedUser.name}? They will no longer be able to log in.`,
+      okText: isDisabled ? "Enable" : "Disable",
+      okButtonProps: { danger: !isDisabled },
+      cancelText: "Cancel",
+      async onOk() {
+        await runStatusUpdate();
+      },
+      maskClosable: true,
+    });
+  };
+
   const columns = [
     { title: "USER ID", dataIndex: "_id" },
     { title: "NAME", dataIndex: "name" },
@@ -85,9 +125,10 @@ export default function RoleManagement() {
     },
     {
       title: "STATUS",
-      render: (_, r) => (
-        <Tag color={r.status === "Active" ? "green" : "red"}>{r.status}</Tag>
-      ),
+      render: (_, r) => {
+        const status = r.status || "Active";
+        return <Tag color={status === "Active" ? "green" : "red"}>{status}</Tag>;
+      },
     },
     {
       title: "ACTION",
@@ -168,15 +209,30 @@ export default function RoleManagement() {
               />
             </div>
 
-            {/* ROLE */}
-            <div className="mb-4">
-              <p className="text-xs text-gray-400">ROLE</p>
-              <Tag
-                color={roleColor[selectedUser?.role] || "gray"}
-                className="mt-1"
-              >
-                {selectedUser?.role?.toUpperCase() || "N/A"}
-              </Tag>
+            {/* ROLE & STATUS */}
+            <div className="mb-4 flex items-center gap-6">
+              <div>
+                <p className="text-xs text-gray-400">ROLE</p>
+                <Tag
+                  color={roleColor[selectedUser?.role] || "gray"}
+                  className="mt-1"
+                >
+                  {selectedUser?.role?.toUpperCase() || "N/A"}
+                </Tag>
+              </div>
+              <div>
+                <p className="text-xs text-gray-400">STATUS</p>
+                <Tag
+                  color={
+                    (selectedUser?.status || "Active") === "Active"
+                      ? "green"
+                      : "red"
+                  }
+                  className="mt-1"
+                >
+                  {(selectedUser?.status || "Active").toUpperCase()}
+                </Tag>
+              </div>
             </div>
 
             {/* META */}
@@ -189,7 +245,7 @@ export default function RoleManagement() {
             </div>
 
             {/* ACTIONS */}
-            <div className="flex gap-2">
+            <div className="flex gap-2 items-center">
               <Select
                 value={selectedUser.role}
                 onChange={handleRoleChange}
@@ -200,8 +256,20 @@ export default function RoleManagement() {
                   { value: "customer", label: "Customer" },
                 ]}
               />
-              <Button danger block>
-                Disable User
+              <Button
+                danger={(selectedUser?.status || "Active") !== "Disabled"}
+                type={
+                  (selectedUser?.status || "Active") === "Disabled"
+                    ? "primary"
+                    : "default"
+                }
+                block
+                loading={loading?.updateUser}
+                onClick={handleToggleStatus}
+              >
+                {(selectedUser?.status || "Active") === "Disabled"
+                  ? "Enable User"
+                  : "Disable User"}
               </Button>
             </div>
           </Card>

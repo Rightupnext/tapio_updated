@@ -14,7 +14,13 @@ const upload = multer({ storage });
 // ============================
 const getUploadDir = (fieldname) => {
   if (fieldname === "category") return "uploads/category";
-  if (fieldname === "banner") return "uploads/banner";
+  if (
+    fieldname === "banner" ||
+    fieldname === "mobile" ||
+    fieldname === "tablet" ||
+    fieldname === "desktop"
+  )
+    return "uploads/banner";
   if (fieldname === "images") return "uploads/product";
   if (fieldname === "companyProfile") return "uploads/company";
   if (fieldname === "logo") return "uploads/logo";

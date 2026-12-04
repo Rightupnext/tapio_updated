@@ -26,6 +26,8 @@ import {
 } from "../store/slices/companyProfile.slice";
 
 const { Option } = Select;
+const DEFAULT_LOGO_URL =
+  "https://api.dicebear.com/7.x/initials/svg?seed=Company";
 
 const CompanyProfileForm = () => {
   const dispatch = useDispatch();
@@ -33,40 +35,30 @@ const CompanyProfileForm = () => {
   const [logoFile, setLogoFile] = useState(null);
 
   const [pickupEditable, setPickupEditable] = useState(false);
-  const { data, loading, success } = useSelector(
-    (state) => state.companyProfile
-  );
-  const [logoUrl, setLogoUrl] = useState(
-    "https://api.dicebear.com/7.x/initials/svg?seed=Company"
-  );
+  const { data, loading } = useSelector((state) => state.companyProfile);
+  const [previewLogoUrl, setPreviewLogoUrl] = useState(null);
+  const logoUrl = previewLogoUrl ?? data?.logoUrl ?? DEFAULT_LOGO_URL;
   useEffect(() => {
     dispatch(fetchMyCompanyProfile());
   }, [dispatch]);
   useEffect(() => {
     if (data) {
-      form.setFieldsValue({
-        ...data,
-        ...data.pickupAddress,
-      });
-
-      if (data.logoUrl) {
-        setLogoUrl(data.logoUrl);
-      }
+      form.setFieldsValue(data);
     }
   }, [data, form]);
-  const onFinish = (values) => {
+  const onFinish = async (values) => {
     const formData = new FormData();
 
     // Company
-    formData.append("companyName", values.companyName);
+    formData.append("companyName", values.companyName || "");
     formData.append("brandName", values.brandName || "");
     formData.append("gstin", values.gstin || "");
     formData.append("pan", values.pan || "");
-    formData.append("companyEmail", values.companyEmail);
-    formData.append("companyPhone", values.companyPhone);
+    formData.append("companyEmail", values.companyEmail || "");
+    formData.append("companyPhone", values.companyPhone || "");
     formData.append("registeredAddress", values.registeredAddress || "");
 
-    // Pickup Address (nested)
+    // Pickup Address
     Object.entries({
       pickupLocationName: values.pickupLocationName,
       pickupContactName: values.pickupContactName,
@@ -77,35 +69,44 @@ const CompanyProfileForm = () => {
       pickupState: values.pickupState,
       pickupPinCode: values.pickupPinCode,
       pickupCountry: values.pickupCountry || "IN",
-    }).forEach(([key, val]) => formData.append(`${key}`, val));
+    }).forEach(([key, val]) => formData.append(`${key}`, val ?? ""));
 
     // Logo
     if (logoFile) {
       formData.append("companyProfile", logoFile);
     }
 
-    // DEBUG (optional)
-    for (let pair of formData.entries()) {
-      console.log(pair[0], pair[1]);
+    try {
+      await dispatch(upsertCompanyProfile({ data: formData })).unwrap();
+      setLogoFile(null);
+      setPreviewLogoUrl(null);
+    } catch (err) {
+      message.error(err?.message || "Failed to save company profile");
     }
+  };
 
-    dispatch(upsertCompanyProfile({ data: formData }));
+  const onFinishFailed = () => {
+    setPickupEditable(true);
+    message.warning("Please fill in all required Company and Pickup Address fields");
   };
 
   const uploadProps = {
     showUploadList: false,
     beforeUpload: (file) => {
       setLogoFile(file); // ✅ THIS WAS MISSING
-      setLogoUrl(URL.createObjectURL(file));
+      setPreviewLogoUrl(URL.createObjectURL(file));
 
       return false; // prevent auto upload
     },
   };
   const getLogoSrc = () => {
-    if (!logoUrl) return "";
+    if (!logoUrl) return DEFAULT_LOGO_URL;
 
-    // blob preview (local file)
-    if (logoUrl.startsWith("blob:")) {
+    if (
+      logoUrl.startsWith("blob:") ||
+      logoUrl.startsWith("http://") ||
+      logoUrl.startsWith("https://")
+    ) {
       return logoUrl;
     }
 
@@ -124,8 +125,12 @@ const CompanyProfileForm = () => {
           <div className="relative">
             <img
               src={getLogoSrc()}
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = DEFAULT_LOGO_URL;
+              }}
               alt="Company Logo"
-              className="w-32 h-32 rounded-full border-4 border-white shadow-lg bg-white"
+              className="w-32 h-32 rounded-full border-4 border-white shadow-lg bg-white object-cover"
             />
             <Upload {...uploadProps}>
               <Button
@@ -147,7 +152,15 @@ const CompanyProfileForm = () => {
           </div>
 
           <div className="flex gap-3">
-            <Button onClick={() => form.resetFields()}>Clear All</Button>
+            <Button
+              onClick={() => {
+                form.resetFields();
+                setLogoFile(null);
+                setPreviewLogoUrl(DEFAULT_LOGO_URL);
+              }}
+            >
+              Clear All
+            </Button>
             <Button
               className="!bg-[#001529]"
               type="primary"
@@ -164,6 +177,7 @@ const CompanyProfileForm = () => {
           layout="vertical"
           form={form}
           onFinish={onFinish}
+          onFinishFailed={onFinishFailed}
           initialValues={{
             country: "IN",
             pickupCountry: "IN",

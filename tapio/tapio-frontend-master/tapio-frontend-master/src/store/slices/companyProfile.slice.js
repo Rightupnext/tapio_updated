@@ -1,5 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit";
 import { createApiThunk } from "../genericThunk";
+import { logout, logOutUser } from "./userSlice";
 
 // ----------------------------------
 // 🌍 API Thunks (Company Profile)
@@ -75,6 +76,18 @@ const companyProfileSlice = createSlice({
           state.error = action.payload || "Something went wrong";
         });
     });
+
+    builder
+      .addCase(logout, (state) => {
+        state.data = null;
+        state.error = null;
+        state.success = false;
+      })
+      .addCase(logOutUser.fulfilled, (state) => {
+        state.data = null;
+        state.error = null;
+        state.success = false;
+      });
   },
 });
 

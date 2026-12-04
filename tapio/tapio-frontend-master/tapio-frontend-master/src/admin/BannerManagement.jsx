@@ -145,7 +145,7 @@ export default function BannerManagement() {
   // --------------------------
   const onFinish = async (values) => {
     const formData = new FormData();
-    formData.append("title", values.title);
+    formData.append("title", values.title?.trim() || "");
     formData.append("description", values.description || "");
     formData.append("link", values.link || "");
     formData.append("isActive", values.isActive ?? true);
@@ -158,16 +158,19 @@ export default function BannerManagement() {
       });
     });
 
-    if (editing) {
-      await dispatch(updateBanner({ id: editing._id, data: formData }));
-    } else {
-      await dispatch(createBanner({ data: formData }));
-    }
+    const res = editing
+      ? await dispatch(updateBanner({ id: editing._id, data: formData }))
+      : await dispatch(createBanner({ data: formData }));
 
-    setOpen(false);
-    setEditing(null);
-    setImages({ mobile: [], tablet: [], desktop: [] });
-    form.resetFields();
+    if (
+      createBanner.fulfilled.match(res) ||
+      updateBanner.fulfilled.match(res)
+    ) {
+      setOpen(false);
+      setEditing(null);
+      setImages({ mobile: [], tablet: [], desktop: [] });
+      form.resetFields();
+    }
   };
 
   // --------------------------
@@ -273,7 +276,11 @@ export default function BannerManagement() {
         <Form layout="vertical" form={form} onFinish={onFinish}>
           <Row gutter={16}>
             <Col xs={24} md={12}>
-              <Form.Item name="title" label="Title">
+              <Form.Item
+                name="title"
+                label="Title"
+                rules={[{ required: true, message: "Please enter a title" }]}
+              >
                 <Input />
               </Form.Item>
             </Col>

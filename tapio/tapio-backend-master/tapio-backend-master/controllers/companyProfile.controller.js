@@ -46,7 +46,12 @@ exports.upsertCompanyProfile = async (req, res) => {
     };
 
     const companyProfile = await CompanyProfile.findOneAndUpdate(
-      { createdBy },
+      {
+        $or: [
+          { createdBy },
+          { companyName: { $exists: true, $ne: "" } },
+        ],
+      },
       {
         $set: payload,
         $setOnInsert: { createdBy },
@@ -55,6 +60,7 @@ exports.upsertCompanyProfile = async (req, res) => {
         new: true,
         upsert: true,
         runValidators: true,
+        sort: { updatedAt: -1 },
       }
     );
 
@@ -92,12 +98,24 @@ exports.getMyCompanyProfile = async (req, res) => {
 
     const createdBy = new mongoose.Types.ObjectId(userId);
 
-    // ✅ Find profile
+    // ✅ Find user's profile or fall back to existing populated company profile
     let companyProfile = await CompanyProfile.findOne({
       createdBy,
     }).populate("createdBy", "name email phone");
 
-    // ✅ Auto-create empty profile (UX friendly)
+    if (!companyProfile || !companyProfile.companyName) {
+      const sharedProfile = await CompanyProfile.findOne({
+        companyName: { $exists: true, $ne: "" },
+      })
+        .sort({ updatedAt: -1 })
+        .populate("createdBy", "name email phone");
+
+      if (sharedProfile) {
+        companyProfile = sharedProfile;
+      }
+    }
+
+    // ✅ Auto-create empty profile only if none exists yet
     if (!companyProfile) {
       companyProfile = await CompanyProfile.create({
         createdBy,

@@ -7,15 +7,16 @@ const {
 } = require("../controllers/companyProfile.controller");
 
 const { upload, convertToWebP } = require("../middleware/upload");
-const { auth } = require("../middleware/auth");
+const { auth, allowRoles } = require("../middleware/auth");
 router.post(
   "/",
   auth(true),
+  allowRoles("admin"),
   upload.single("companyProfile"),
   convertToWebP,
   upsertCompanyProfile
 );
 
-router.get("/me", auth(true), getMyCompanyProfile);
+router.get("/me", auth(true), allowRoles("admin"), getMyCompanyProfile);
 
 module.exports = router;
